@@ -11,7 +11,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(myfiles
     # 1. Supraîncărcarea operatorilor: namespace transport::unitati
     src/Distanta.cpp            inc/transport/Distanta.hpp
-    src/Traseu.cpp              inc/transport/Traseu.hpp)
+    src/Traseu.cpp              inc/transport/Traseu.hpp
+
+    # 2. Moștenire, funcții virtuale și pur virtuale, interfețe: namespace transport::vehicule
+                                inc/transport/IIncarcabil.hpp      # interfață
+                                inc/transport/IElectric.hpp        # interfață
+    src/Vehicul.cpp             inc/transport/Vehicul.hpp          # clasa de bază abstractă
+    src/Autoturism.cpp          inc/transport/Autoturism.hpp
+    src/AutoturismElectric.cpp  inc/transport/AutoturismElectric.hpp
+    src/Camion.cpp              inc/transport/Camion.hpp
+    src/Autobuz.cpp             inc/transport/Autobuz.hpp
+    src/Flota.cpp               inc/transport/Flota.hpp)           # namespace transport
 
 # Biblioteca statică => libtransport.a
 add_library(${PROJECT_NAME} STATIC ${myfiles})

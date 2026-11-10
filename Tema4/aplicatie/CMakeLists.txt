@@ -19,7 +19,11 @@ set(myfiles
     src/demonstratii.hpp
 
     # 1. Supraîncărcarea operatorilor
-    src/operatori.cpp)
+    src/operatori.cpp
+
+    # 2. Moștenire, funcții virtuale și pur virtuale, interfețe
+    src/exemple_mostenire.hpp
+    src/mostenire.cpp)
 
 add_executable(${PROJECT_NAME} ${myfiles})
 
@@ -28,4 +32,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE transport)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -pedantic)
+endif()
+
+# Exemplul greșit de la cerința 2 (delete printr-un pointer la o bază fără destructor virtual) produce
+# avertismentul -Wdelete-non-virtual-dtor. Implicit e oprit doar acolo; cu  cmake -DARATA_AVERTISMENTE=ON ..  se vede.
+option(ARATA_AVERTISMENTE "Afișează avertismentele GCC pentru exemplele scrise intenționat greșit" OFF)
+if(ARATA_AVERTISMENTE)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE ARATA_AVERTISMENTE)
 endif()

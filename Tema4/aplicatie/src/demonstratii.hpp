@@ -9,6 +9,7 @@ namespace demo {
 
 // Câte o funcție pentru fiecare cerință a temei
 void operatori();       // 1. supraîncărcarea operatorilor (operatori.cpp)
+void mostenire();       // 2. moștenire, funcții virtuale și pur virtuale, interfețe (mostenire.cpp)
 
 // Utilitare pentru afișare (main.cpp)
 void titlu(const std::string& text);

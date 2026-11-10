@@ -9,6 +9,7 @@ Aplicație demonstrativă C++ pentru o firmă de transport, construită cu CMake
 | Cerință | Unde | Commit |
 |---|---|---|
 | 1. Supraîncărcarea operatorilor (obligatoriu copy + move assignment) | `transport::unitati::Distanta`, `transport::unitati::Traseu`, `aplicatie/src/operatori.cpp` | 1 |
+| 2. Moștenire, funcții virtuale, funcții pur virtuale, interfețe (minim 2 subclase) | `transport::vehicule::*`, `transport::Flota`, `aplicatie/src/mostenire.cpp` | 2 |
 
 ## Structura
 
@@ -19,14 +20,24 @@ Tema4/
 │   ├── CMakeLists.txt
 │   ├── inc/transport/
 │   │   ├── Distanta.hpp               # operatori membri (+ - * += == < ...) și friend (2 * d, <<)
-│   │   └── Traseu.hpp                 # copy/move assignment, +=, +, [], ==, explicit operator bool, <<
+│   │   ├── Traseu.hpp                 # copy/move assignment, +=, +, [], ==, explicit operator bool, <<
+│   │   ├── Vehicul.hpp                # clasa de bază ABSTRACTĂ (funcții pur virtuale, virtuale, nevirtuale)
+│   │   ├── Autoturism.hpp             # subclasa 1
+│   │   ├── AutoturismElectric.hpp     # derivată din Autoturism (final) + interfața IElectric
+│   │   ├── Camion.hpp                 # subclasa 2 + interfața IIncarcabil
+│   │   ├── Autobuz.hpp                # subclasa 3 + interfața IIncarcabil
+│   │   ├── IIncarcabil.hpp            # interfață
+│   │   ├── IElectric.hpp              # interfață
+│   │   └── Flota.hpp                  # container polimorfic; copy/move assignment cu clone()
 │   └── src/  (implementările)
 ├── aplicatie/                         # proiectul 2: aplicația demonstrativă
 │   ├── CMakeLists.txt
 │   └── src/
 │       ├── main.cpp
 │       ├── demonstratii.hpp           # declarațiile din namespace-ul demo
-│       └── operatori.cpp              # cerința 1
+│       ├── operatori.cpp              # cerința 1
+│       ├── mostenire.cpp              # cerința 2
+│       └── exemple_mostenire.hpp      # exemplul greșit: destructor nevirtual
 └── erori_compilare/                   # proiectul 3: exemple care NU compilează (make erori)
 ```
 
@@ -39,6 +50,7 @@ cmake ..
 make
 ./aplicatie/aplicatie
 make erori                              # erorile de compilare intenționate
+cmake -DARATA_AVERTISMENTE=ON .. && make   # avertismentul GCC pentru exemplul cu destructor nevirtual
 ```
 
 `valgrind --leak-check=full ./aplicatie/aplicatie` raportează `All heap blocks were freed` și `0 errors`.
@@ -73,4 +85,29 @@ Programul numără tablourile alocate: `copie = original;` alocă unul, iar `des
 `make erori` arată că `operator=` nu poate fi funcție liberă (`must be a non-static member function`) și că
 conversiile `explicit` nu se fac implicit.
 
-Fiecare constructor, destructor și operator de atribuire al lui `Traseu` afișează un mesaj.
+## 2. Moștenire, funcții virtuale, funcții pur virtuale, interfețe
+
+```
+Vehicul                      clasă abstractă: tip(), costPeKm(), clone() = 0; ~Vehicul() virtual
+ ├── Autoturism              subclasa 1
+ │    └── AutoturismElectric final; + interfața IElectric
+ ├── Camion                  subclasa 2; + interfața IIncarcabil
+ └── Autobuz                 subclasa 3; + interfața IIncarcabil
+IIncarcabil, IElectric       interfețe: doar funcții pur virtuale + destructor virtual
+```
+
+| Ce arată programul | Unde |
+|---|---|
+| Moștenire publică (IS-A), argumentele trimise constructorului bazei în lista de inițializare; construcția bază → derivată, distrugerea invers | 2.b |
+| Funcții virtuale: prin `Vehicul*` și `Vehicul&` se apelează `tip()`, `costPeKm()`, `descriere()` ale tipului real (late binding); `override` | 2.c |
+| Funcția nevirtuală `eticheta()`, redefinită în `Autoturism`: prin `Vehicul*` se apelează versiunea din bază (early binding) | 2.d |
+| `costDrum()` e nevirtuală, dar apelează `costPeKm()`, virtuală: același traseu costă diferit pentru fiecare vehicul | 2.e |
+| Funcții pur virtuale, clase abstracte: `Vehicul` nu se poate instanția, o derivată incompletă rămâne abstractă | 2.f, `make erori` |
+| Interfețe: `imbarca(IIncarcabil&, ...)` merge pentru `Camion` și `Autobuz`; `dynamic_cast` află ce interfețe implementează fiecare vehicul | 2.g |
+| Destructor virtual: corect cu `Vehicul`; greșit cu `exemple::JurnalFaraDestructorVirtual`, unde destructorul derivatei nu rulează | 2.h |
+| `Flota` ține `std::unique_ptr<Vehicul>`; copy assignment copiază fiecare vehicul cu `clone()`, păstrându-i tipul real | 2.i |
+| Datele bazei sunt `private`; derivatele folosesc funcția `protected` `coeficientUzura()` | `make erori` |
+| `override` cu semnătură greșită și moștenirea dintr-o clasă `final` nu compilează | `make erori` |
+| `Vehicul` are `operator=` șters: `a = b` prin `Vehicul&` ar copia doar partea de bază (slicing) | `make erori` |
+
+Fiecare constructor, destructor și operator de atribuire afișează un mesaj.
