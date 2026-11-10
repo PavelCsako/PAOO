@@ -23,7 +23,10 @@ set(myfiles
 
     # 2. Moștenire, funcții virtuale și pur virtuale, interfețe
     src/exemple_mostenire.hpp
-    src/mostenire.cpp)
+    src/mostenire.cpp
+
+    # 3. Spații de nume
+    src/spatii_de_nume.cpp)
 
 add_executable(${PROJECT_NAME} ${myfiles})
 

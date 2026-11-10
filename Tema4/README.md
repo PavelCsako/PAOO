@@ -10,6 +10,7 @@ Aplicație demonstrativă C++ pentru o firmă de transport, construită cu CMake
 |---|---|---|
 | 1. Supraîncărcarea operatorilor (obligatoriu copy + move assignment) | `transport::unitati::Distanta`, `transport::unitati::Traseu`, `aplicatie/src/operatori.cpp` | 1 |
 | 2. Moștenire, funcții virtuale, funcții pur virtuale, interfețe (minim 2 subclase) | `transport::vehicule::*`, `transport::Flota`, `aplicatie/src/mostenire.cpp` | 2 |
+| 3. Spații de nume | `transport::rapoarte::consola` / `::csv`, `transport::unitati::literale`, `aplicatie/src/spatii_de_nume.cpp` | 3 |
 
 ## Structura
 
@@ -28,8 +29,10 @@ Tema4/
 │   │   ├── Autobuz.hpp                # subclasa 3 + interfața IIncarcabil
 │   │   ├── IIncarcabil.hpp            # interfață
 │   │   ├── IElectric.hpp              # interfață
-│   │   └── Flota.hpp                  # container polimorfic; copy/move assignment cu clone()
-│   └── src/  (implementările)
+│   │   ├── Flota.hpp                  # container polimorfic; copy/move assignment cu clone()
+│   │   ├── Rapoarte.hpp               # transport::rapoarte::consola și ::csv, ambele cu afiseaza()
+│   │   └── Literale.hpp               # transport::unitati::literale: 170_km, 800_m
+│   └── src/  (implementările; RaportConsola.cpp și RaportCsv.cpp continuă namespace-ul transport::rapoarte)
 ├── aplicatie/                         # proiectul 2: aplicația demonstrativă
 │   ├── CMakeLists.txt
 │   └── src/
@@ -37,7 +40,8 @@ Tema4/
 │       ├── demonstratii.hpp           # declarațiile din namespace-ul demo
 │       ├── operatori.cpp              # cerința 1
 │       ├── mostenire.cpp              # cerința 2
-│       └── exemple_mostenire.hpp      # exemplul greșit: destructor nevirtual
+│       ├── exemple_mostenire.hpp      # exemplul greșit: destructor nevirtual
+│       └── spatii_de_nume.cpp         # cerința 3
 └── erori_compilare/                   # proiectul 3: exemple care NU compilează (make erori)
 ```
 
@@ -54,6 +58,7 @@ cmake -DARATA_AVERTISMENTE=ON .. && make   # avertismentul GCC pentru exemplul c
 ```
 
 `valgrind --leak-check=full ./aplicatie/aplicatie` raportează `All heap blocks were freed` și `0 errors`.
+Proiectul compilează fără avertismente cu GCC și clang (`-Wall -Wextra -pedantic`).
 
 ## 1. Supraîncărcarea operatorilor
 
@@ -109,5 +114,39 @@ IIncarcabil, IElectric       interfețe: doar funcții pur virtuale + destructor
 | Datele bazei sunt `private`; derivatele folosesc funcția `protected` `coeficientUzura()` | `make erori` |
 | `override` cu semnătură greșită și moștenirea dintr-o clasă `final` nu compilează | `make erori` |
 | `Vehicul` are `operator=` șters: `a = b` prin `Vehicul&` ar copia doar partea de bază (slicing) | `make erori` |
+
+## 3. Spații de nume
+
+```
+transport                  Flota
+ ├── unitati               Distanta, Oprire, Traseu
+ │    └── literale         operator""_km, operator""_m
+ ├── vehicule              Vehicul și derivatele, IIncarcabil, IElectric
+ └── rapoarte              rapoarteGenerate
+      ├── consola          afiseaza(const Flota&)
+      └── csv              afiseaza(const Flota&)
+demo                       funcțiile aplicației
+exemple                    clasele scrise intenționat greșit
+```
+
+| Ce arată programul | Unde |
+|---|---|
+| Namespace-uri imbricate, cu sintaxa C++17 `namespace transport::vehicule { }` | toată biblioteca, 3.a |
+| Cele trei feluri din laborator: numele complet (`transport::unitati::Distanta`), using-declarație (`using transport::vehicule::Camion;`), using-directivă (`using namespace transport::vehicule;`), plus alias (`namespace tv = transport::vehicule;`) | 3.b |
+| Același nume în două namespace-uri: `consola::afiseaza` și `csv::afiseaza`; cu ambele using-directive, apelul e ambiguu | 3.c, `make erori` |
+| Un namespace împărțit în trei fișiere (`Rapoarte.hpp`, `RaportConsola.cpp`, `RaportCsv.cpp`), cu o variabilă comună `rapoarteGenerate` | 3.d |
+| Namespace-uri anonime: fiecare fișier de raport are propria funcție `separator()`, fără conflict la link-editare | 3.d |
+| Căutarea după argument (ADL): `std::cout << distanta` găsește `operator<<` din `transport::unitati` fără `using` | 3.e |
+| Literale `170_km + 2.5_km + 800_m`, disponibile doar după `using namespace transport::unitati::literale;` | 3.f, `make erori` |
+| Namespace-ul global: `::firma` față de o variabilă locală cu același nume | 3.g |
+| Un nume dintr-un namespace nu e vizibil fără calificare (GCC sugerează `did you mean 'transport::unitati::Distanta'?`) | `make erori` |
+
+## Commit-urile
+
+1. `Tema 4: structura, CMake si supraincarcarea operatorilor`
+2. `Tema 4: mostenire, functii virtuale si pur virtuale, interfete`
+3. `Tema 4: spatii de nume`
+
+Fiecare commit se compilează și rulează singur.
 
 Fiecare constructor, destructor și operator de atribuire afișează un mesaj.

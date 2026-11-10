@@ -21,7 +21,13 @@ set(myfiles
     src/AutoturismElectric.cpp  inc/transport/AutoturismElectric.hpp
     src/Camion.cpp              inc/transport/Camion.hpp
     src/Autobuz.cpp             inc/transport/Autobuz.hpp
-    src/Flota.cpp               inc/transport/Flota.hpp)           # namespace transport
+    src/Flota.cpp               inc/transport/Flota.hpp            # namespace transport
+
+    # 3. Spații de nume: transport::rapoarte e împărțit în trei fișiere (header + 2 surse)
+                                inc/transport/Rapoarte.hpp
+    src/RaportConsola.cpp                                          # transport::rapoarte::consola
+    src/RaportCsv.cpp                                              # transport::rapoarte::csv
+    src/Literale.cpp            inc/transport/Literale.hpp)        # transport::unitati::literale
 
 # Biblioteca statică => libtransport.a
 add_library(${PROJECT_NAME} STATIC ${myfiles})
